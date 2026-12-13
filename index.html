@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the Number</title>
+<style>
+  :root {
+    --paper: #eef3f6;
+    --ink: #1d2b3a;
+    --muted: #55687a;
+    --track: #cfdae3;
+    --range: #17706f;
+    --field: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14202b;
+      --ink: #e6eef5;
+      --muted: #93a6b8;
+      --track: #2a3b4b;
+      --range: #4fc3c3;
+      --field: #1d2d3b;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 1rem;
+    display: grid; place-items: center;
+    background: var(--paper); color: var(--ink);
+    font-family: ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  }
+  main { width: min(26rem, 100%); }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  .sub { color: var(--muted); margin: 0 0 1.5rem; }
+  .range { font-size: 2.6rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  .track { position: relative; height: .75rem; margin: .75rem 0 .35rem; background: var(--track); border-radius: 1rem; overflow: hidden; }
+  .band { position: absolute; top: 0; bottom: 0; background: var(--range); border-radius: 1rem; transition: left .25s, width .25s; }
+  .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+  form { display: flex; gap: .5rem; margin: 1.5rem 0 1rem; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; padding: .65rem .8rem; border: 2px solid var(--track); border-radius: .6rem; background: var(--field); color: var(--ink); }
+  button { font: inherit; font-weight: 600; padding: .65rem 1.1rem; border: 0; border-radius: .6rem; background: var(--range); color: var(--paper); cursor: pointer; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--range); outline-offset: 2px; }
+  button:disabled, input:disabled { opacity: .5; cursor: not-allowed; }
+  #msg { min-height: 1.5em; margin: 0 0 .5rem; font-weight: 600; }
+  #history { margin: 0 0 1rem; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .band { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Guess the number</h1>
+  <p class="sub" id="sub"></p>
+  <p class="range" id="range" aria-live="polite"></p>
+  <div class="track"><div class="band" id="band"></div></div>
+  <div class="ends"><span>1</span><span>100</span></div>
+
+  <form id="form">
+    <input id="guess" type="number" inputmode="numeric" min="1" max="100" step="1" autocomplete="off" aria-label="Your guess" required>
+    <button id="go" type="submit">Guess</button>
+  </form>
+
+  <p id="msg" aria-live="polite"></p>
+  <p id="history"></p>
+  <button id="again" type="button" hidden>Play again</button>
+</main>
+
+<script>
+  const MAX = 100;
+  const ATTEMPTS = 7;
+  const $ = (id) => document.getElementById(id);
+  let secret, lo, hi, left, guesses;
+
+  function start() {
+    secret = 1 + Math.floor(Math.random() * MAX);
+    lo = 1; hi = MAX; left = ATTEMPTS; guesses = [];
+    $("guess").value = "";
+    $("guess").disabled = false;
+    $("go").disabled = false;
+    $("again").hidden = true;
+    $("msg").textContent = "";
+    render();
+    $("guess").focus();
+  }
+
+  // the highlighted band shows which numbers are still possible
+  function render() {
+    $("sub").textContent = `I picked a number from 1 to ${MAX}. Attempts left: ${left}.`;
+    $("range").textContent = lo === hi ? `It's ${lo}` : `${lo} – ${hi}`;
+    $("band").style.left = ((lo - 1) / MAX * 100) + "%";
+    $("band").style.width = ((hi - lo + 1) / MAX * 100) + "%";
+    $("history").textContent = guesses.length ? "Your guesses: " + guesses.join(", ") : "";
+  }
+
+  function finish(text) {
+    render();
+    $("msg").textContent = text;
+    $("guess").disabled = true;
+    $("go").disabled = true;
+    $("again").hidden = false;
+    $("again").focus();
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const g = Number($("guess").value);
+    if (!Number.isInteger(g) || g < 1 || g > MAX) {
+      $("msg").textContent = `Enter a whole number from 1 to ${MAX}.`;
+      return;
+    }
+
+    guesses.push(g);
+    left--;
+
+    if (g === secret) {
+      lo = hi = secret;
+      return finish(`You got it in ${guesses.length} attempt(s)!`);
+    }
+    if (g < secret) { lo = Math.max(lo, g + 1); $("msg").textContent = "Too low."; }
+    else            { hi = Math.min(hi, g - 1); $("msg").textContent = "Too high."; }
+
+    $("guess").value = "";
+    if (left === 0) return finish(`Out of attempts. The number was ${secret}.`);
+    render();
+    $("guess").focus();
+  });
+
+  $("again").addEventListener("click", start);
+  start();
+</script>
+</body>
+</html>
