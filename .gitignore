@@ -1,0 +1,5 @@
+guess
+guess.exe
+*.o
+bin/
+obj/
